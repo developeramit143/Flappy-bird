@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flappy Bird | Modern Edition</title>
+    <style>
+        /* ==== Global Styles ==== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #1a2a6c);
+        }
+        
+        .game-container {
+            position: relative;
+            width: 360px;
+            height: 640px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border-radius: 20px;
+            overflow: hidden;
+            background: #0a0e21;
+        }
+        
+        /* ==== Screen Styles ==== */
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.5s ease-in-out;
+            padding: 20px;
+        }
+        
+        .hidden {
+            transform: translateY(100%);
+        }
+        
+        /* ==== Home Screen Styles ==== */
+        #home-screen {
+            background: linear-gradient(to bottom, #1a2a6c, #0a0e21);
+            z-index: 10;
+        }
+        
+        .title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 20px;
+            text-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+            background: linear-gradient(to right, #ff9966, #ff5e62);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: 2px;
+        }
+        
+        .best-score {
+            font-size: 1.3rem;
+            margin-bottom: 30px;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            padding: 8px 20px;
+            border-radius: 30px;
+            text-align: center;
+            width: 80%;
+        }
+        
+        .best-score span {
+            font-weight: bold;
+            color: #ffcc00;
+        }
+        
+        .selection-container {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            margin: 15px 0;
+            gap: 15px;
+        }
+        
+        .selection-group {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .selection-title {
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            color: #ffcc00;
+        }
+        
+        .selection-options {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .option {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .option::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(
+                from 0deg,
+                #ff9966,
+                #ff5e62,
+                #ff9966
+            );
+            z-index: -1;
+            transition: transform 0.5s ease;
+        }
+        
+        .option:hover::before {
+            transform: rotate(180deg);
+        }
+        
+        .option.selected {
+            border-color: #ffcc00;
+            box-shadow: 0 0 15px rgba(255, 204, 0, 0.5);
+        }
+        
+        .bird-option {
+            background-size: cover;
+            background-position: center;
+        }
+        
+        .bg-option {
+            border-radius: 10px;
+            background-size: cover;
+            background-position: center;
+        }
+        
+        /* ==== Button Styles ==== */
+        .btn {
+            width: 200px;
+            height: 50px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 30px;
+            font-size: 1.2rem;
+            font-weight: 600;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+            outline: none;
+            color: white;
+            background: linear-gradient(45deg, #ff9966, #ff5e62);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #ff5e62, #ff9966);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: -1;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:active::before {
+            opacity: 1;
+        }
+        
+        .btn-small {
+            width: 160px;
+            height: 45px;
+            font-size: 1rem;
+        }
+        
+        /* ==== Settings Screen Styles ==== */
+        #settings-screen {
+            background: linear-gradient(to bottom, #0a0e21, #1a2a6c);
+            z-index: 20;
+        }
+        
+        .settings-title {
+            font-size: 2.5rem;
+            margin-bottom: 40px;
+            text-align: center;
+            color: #ffcc00;
+        }
+        
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin: 20px 0;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 25px;
+            border-radius: 30px;
+            width: 80%;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .toggle-label {
+            font-size: 1.2rem;
+        }
+        
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 30px;
+        }
+        
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #ff5e62;
+            transition: .4s;
+            border-radius: 30px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 22px;
+            width: 22px;
+            left: 4px;
+            bottom: 4px;
+            background: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        
+        input:checked + .slider {
+            background: #66bb6a;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(30px);
+        }
+        
+        /* ==== Game Screen Styles ==== */
+        #game-screen {
+            background: #1a2a6c;
+            overflow: hidden;
+        }
+        
+        .game-background {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            transition: background-image 0.5s ease;
+        }
+        
+        #game-canvas {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+        
+        .score-display {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 1.8rem;
+            font-weight: 800;
+            z-index: 2;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            background: rgba(0, 0, 0, 0.3);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+        
+        .countdown {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            font-weight: 800;
+            color: white;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+            z-index: 3;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .countdown.show {
+            opacity: 1;
+        }
+        
+        /* ==== Game Over Screen Styles ==== */
+        #game-over-screen {
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .game-over-title {
+            font-size: 3rem;
+            color: #ff5e62;
+            margin-bottom: 20px;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .score-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 20px;
+            margin: 20px 0;
+            width: 80%;
+            text-align: center;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .score-value {
+            font-size: 4rem;
+            font-weight: 800;
+            color: #ffcc00;
+            margin: 10px 0;
+        }
+        
+        .score-label {
+            font-size: 1.3rem;
+            color: #aaa;
+        }
+        
+        .best-score-game-over {
+            font-size: 1.5rem;
+            margin-top: 10px;
+            color: white;
+        }
+        
+        .best-score-game-over span {
+            color: #ffcc00;
+            font-weight: bold;
+        }
+        
+        /* ==== Animation ==== */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+        
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .pulse {
+            animation: pulse 1s infinite;
+        }
+        
+        /* ==== Responsive Design ==== */
+        @media (max-width: 400px) {
+            .game-container {
+                width: 100%;
+                height: 100vh;
+                border-radius: 0;
+            }
+            
+            .title {
+                font-size: 2.8rem;
+            }
+            
+            .btn {
+                width: 180px;
+            }
+            
+            .selection-options {
+                gap: 10px;
+            }
+            
+            .option {
+                width: 50px;
+                height: 50px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Home Screen -->
+        <div id="home-screen" class="screen">
+            <h1 class="title floating">Flappy Bird</h1>
+            <div class="best-score">Best Score: <span id="best-score">0</span></div>
+            
+            <div class="selection-container">
+                <div class="selection-group">
+                    <div class="selection-title">Choose Bird colour</div>
+                    <div class="selection-options">
+                        <div class="option bird-option selected" data-bird="yellow" style="background-color: #ffcc00;"></div>
+                        <div class="option bird-option" data-bird="red" style="background-color: #ff5e62;"></div>
+                        <div class="option bird-option" data-bird="blue" style="background-color: #4da6ff;"></div>
+                    </div>
+                </div>
+                
+                <div class="selection-group">
+                    <div class="selection-title">Choose Background</div>
+                    <div class="selection-options">
+                        <div class="option bg-option selected" data-bg="day" style="background: linear-gradient(to bottom, #64b3f4, #c2e59c);"></div>
+                        <div class="option bg-option" data-bg="night" style="background: linear-gradient(to bottom, #0a0e21, #1a2a6c);"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="start-btn" class="btn">Start Game</button>
+            <button id="settings-btn" class="btn">Settings</button>
+        </div>
+        
+        <!-- Settings Screen -->
+        <div id="settings-screen" class="screen hidden">
+            <h2 class="settings-title">Settings</h2>
+            
+            <div class="toggle-container">
+                <span class="toggle-label">Music</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="music-toggle" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <button id="back-btn" class="btn">Back</button>
+        </div>
+        
+        <!-- Game Screen -->
+        <div id="game-screen" class="screen hidden">
+            <div class="game-background" id="game-bg"></div>
+            <canvas id="game-canvas"></canvas>
+            <div class="score-display" id="score">0</div>
+            <div class="countdown" id="countdown">3</div>
+        </div>
+        
+        <!-- Game Over Screen -->
+        <div id="game-over-screen" class="screen hidden">
+            <h2 class="game-over-title">Game Over!</h2>
+            <div class="score-card">
+                <div class="score-label">Your Score</div>
+                <div class="score-value" id="final-score">0</div>
+            </div>
+            <div class="best-score-game-over">Best Score: <span id="best-score-final">0</span></div>
+            <button id="restart-btn" class="btn">Play Again</button>
+            <button id="home-btn" class="btn btn-small">Home</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== Game Constants =====
+        const GRAVITY = 0.5;
+        const JUMP_FORCE = -9;
+        const PIPE_SPEED = 3;
+        const PIPE_GAP = 180;
+        const PIPE_WIDTH = 70;
+        const BIRD_SIZE = 40;
+        const GROUND_HEIGHT = 100;
+        const COUNTDOWN_DURATION = 1000; // 1 second delay before game starts
+        
+        // ===== Game State =====
+        let gameState = {
+            screen: 'home',
+            bird: {
+                x: 80,
+                y: 200,
+                velocity: 0,
+                color: 'yellow'
+            },
+            pipes: [],
+            score: 0,
+            bestScore: localStorage.getItem('flappyBestScore') || 0,
+            gameRunning: false,
+            lastPipeTime: 0,
+            musicEnabled: true,
+            background: 'day',
+            countdownActive: false,
+            gameStartTime: 0
+        };
+        
+        // ===== DOM Elements =====
+        const homeScreen = document.getElementById('home-screen');
+        const settingsScreen = document.getElementById('settings-screen');
+        const gameScreen = document.getElementById('game-screen');
+        const gameOverScreen = document.getElementById('game-over-screen');
+        const canvas = document.getElementById('game-canvas');
+        const ctx = canvas.getContext('2d');
+        const scoreDisplay = document.getElementById('score');
+        const finalScoreDisplay = document.getElementById('final-score');
+        const bestScoreDisplay = document.getElementById('best-score');
+        const bestScoreFinalDisplay = document.getElementById('best-score-final');
+        const gameBackground = document.getElementById('game-bg');
+        const countdownDisplay = document.getElementById('countdown');
+        
+        // ===== Audio Elements =====
+        const flapSound = new Audio();
+        flapSound.src = "data:audio/mp3;base64,SUQzBAAAAAABEVRYWFgAAAAtAAADY29tbWVudABCaWdTb3VuZEJhbmsuY29tIC8gTGFTb25vdGhlcXVlLm9yZwBURU5DAAAAHQAAA1N3aXRjaCBQbHVzIMKpIE5DSCBTb2Z0d2FyZQBUSVQyAAAABgAAAzIyMzUAVFNTRQAAAA8AAANMYXZmNTcuODMuMTAwAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
+        
+        const gameOverSound = new Audio();
+        gameOverSound.src = "data:audio/mp3;base64,SUQzBAAAAAABEVRYWFgAAAAtAAADY29tbWVudABCaWdTb3VuZEJhbmsuY29tIC8gTGFTb25vdGhlcXVlLm9yZwBURU5DAAAAHQAAA1N3aXRjaCBQbHVzIMKpIE5DSCBTb2Z0d2FyZQBUSVQyAAAABgAAAzIyMzUAVFNTRQAAAA8AAANMYXZmNTcuODMuMTAwAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
+        
+        const bgMusic = new Audio();
+        bgMusic.src = "data:audio/mp3;base64,SUQzBAAAAAABEVRYWFgAAAAtAAADY29tbWVudABCaWdTb3VuZEJhbmsuY29tIC8gTGFTb25vdGhlcXVlLm9yZwBURU5DAAAAHQAAA1N3aXRjaCBQbHVzIMKpIE5DSCBTb2Z0d2FyZQBUSVQyAAAABgAAAzIyMzUAVFNTRQAAAA8AAANMYXZmNTcuODMuMTAwAAAAAAAAAAAAAAD/80DEAAAAA0gAAAAATEFNRTMuMTAwVVVVVVVVVVVVVUxBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQsRbAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/zQMSkAAADSAAAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV";
+        bgMusic.loop = true;
+        
+        // ===== Preload Assets =====
+        function preloadAssets() {
+            // Set canvas dimensions
+            canvas.width = 360;
+            canvas.height = 640;
+            
+            // Set initial best score display
+            bestScoreDisplay.textContent = gameState.bestScore;
+            bestScoreFinalDisplay.textContent = gameState.bestScore;
+            
+            // Preload sounds
+            flapSound.load();
+            gameOverSound.load();
+            bgMusic.load();
+            
+            // Set background based on selection
+            updateBackground();
+        }
+        
+        // ===== Screen Management =====
+        function showScreen(screenName) {
+            // Hide all screens
+            homeScreen.classList.add('hidden');
+            settingsScreen.classList.add('hidden');
+            gameScreen.classList.add('hidden');
+            gameOverScreen.classList.add('hidden');
+            
+            // Show requested screen
+            gameState.screen = screenName;
+            
+            switch(screenName) {
+                case 'home':
+                    homeScreen.classList.remove('hidden');
+                    break;
+                case 'settings':
+                    settingsScreen.classList.remove('hidden');
+                    break;
+                case 'game':
+                    gameScreen.classList.remove('hidden');
+                    startGame();
+                    break;
+                case 'gameOver':
+                    gameOverScreen.classList.remove('hidden');
+                    finalScoreDisplay.textContent = gameState.score;
+                    bestScoreFinalDisplay.textContent = gameState.bestScore;
+                    break;
+            }
+        }
+        
+        // ===== Game Initialization =====
+        function startGame() {
+            // Reset game state
+            gameState.bird.y = 200;
+            gameState.bird.velocity = 0;
+            gameState.pipes = [];
+            gameState.score = 0;
+            gameState.gameRunning = false; // Not running yet (countdown active)
+            gameState.lastPipeTime = 0;
+            gameState.countdownActive = true;
+            gameState.gameStartTime = Date.now() + COUNTDOWN_DURATION;
+            scoreDisplay.textContent = '0';
+            
+            // Start countdown
+            startCountdown();
+            
+            // Start background music if enabled
+            if (gameState.musicEnabled) {
+                bgMusic.currentTime = 0;
+                bgMusic.play().catch(e => console.log("Autoplay prevented: ", e));
+            }
+        }
+        
+        function startCountdown() {
+            let count = 3;
+            countdownDisplay.textContent = count;
+            countdownDisplay.classList.add('show', 'pulse');
+            
+            const countdownInterval = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    countdownDisplay.textContent = count;
+                } else {
+                    countdownDisplay.textContent = "GO!";
+                    setTimeout(() => {
+                        countdownDisplay.classList.remove('show');
+                        clearInterval(countdownInterval);
+                        gameState.countdownActive = false;
+                        gameState.gameRunning = true;
+                        requestAnimationFrame(gameLoop);
+                    }, 500);
+                }
+            }, 1000);
+        }
+        
+        // ===== Game Logic =====
+        function gameLoop(timestamp) {
+            if (!gameState.gameRunning) return;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Update bird position (only if countdown is over)
+            if (!gameState.countdownActive) {
+                updateBird();
+            }
+            
+            // Add new pipes periodically
+            if (timestamp - gameState.lastPipeTime > 1500 && !gameState.countdownActive) {
+                addPipe();
+                gameState.lastPipeTime = timestamp;
+            }
+            
+            // Update and draw pipes
+            updatePipes();
+            
+            // Draw bird
+            drawBird();
+            
+            // Draw ground
+            drawGround();
+            
+            // Check for collisions (only if countdown is over)
+            if (!gameState.countdownActive && checkCollisions()) {
+                endGame();
+                return;
+            }
+            
+            // Continue game loop
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function updateBird() {
+            // Apply gravity
+            gameState.bird.velocity += GRAVITY;
+            gameState.bird.y += gameState.bird.velocity;
+            
+            // Keep bird on screen
+            if (gameState.bird.y < 0) {
+                gameState.bird.y = 0;
+                gameState.bird.velocity = 0;
+            }
+        }
+        
+        function jump() {
+            // Only allow jumping when game is running and countdown is over
+            if (gameState.gameRunning && !gameState.countdownActive) {
+                gameState.bird.velocity = JUMP_FORCE;
+                if (gameState.musicEnabled) {
+                    flapSound.currentTime = 0;
+                    flapSound.play().catch(e => console.log("Sound play prevented: ", e));
+                }
+            }
+        }
+        
+        function addPipe() {
+            const gapPosition = Math.random() * (canvas.height - GROUND_HEIGHT - PIPE_GAP - 100) + 50;
+            gameState.pipes.push({
+                x: canvas.width,
+                gapPosition: gapPosition,
+                passed: false
+            });
+        }
+        
+        function updatePipes() {
+            for (let i = 0; i < gameState.pipes.length; i++) {
+                const pipe = gameState.pipes[i];
+                
+                // Move pipe (only if countdown is over)
+                if (!gameState.countdownActive) {
+                    pipe.x -= PIPE_SPEED;
+                }
+                
+                // Check if bird passed pipe
+                if (!pipe.passed && pipe.x < gameState.bird.x - PIPE_WIDTH) {
+                    pipe.passed = true;
+                    gameState.score++;
+                    scoreDisplay.textContent = gameState.score;
+                }
+                
+                // Draw pipe
+                drawPipe(pipe);
+                
+                // Remove pipes that are off screen
+                if (pipe.x < -PIPE_WIDTH) {
+                    gameState.pipes.splice(i, 1);
+                    i--;
+                }
+            }
+        }
+        
+        function drawBird() {
+            ctx.fillStyle = gameState.bird.color;
+            ctx.beginPath();
+            ctx.arc(gameState.bird.x, gameState.bird.y, BIRD_SIZE/2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw bird eye
+            ctx.fillStyle = 'white';
+            ctx.beginPath();
+            ctx.arc(gameState.bird.x + 10, gameState.bird.y - 5, 5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw bird pupil
+            ctx.fillStyle = 'black';
+            ctx.beginPath();
+            ctx.arc(gameState.bird.x + 12, gameState.bird.y - 5, 2, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // Draw beak
+            ctx.fillStyle = '#ff6600';
+            ctx.beginPath();
+            ctx.moveTo(gameState.bird.x + 15, gameState.bird.y);
+            ctx.lineTo(gameState.bird.x + 25, gameState.bird.y - 5);
+            ctx.lineTo(gameState.bird.x + 25, gameState.bird.y + 5);
+            ctx.closePath();
+            ctx.fill();
+        }
+        
+        function drawPipe(pipe) {
+            // Draw top pipe
+            ctx.fillStyle = '#66bb6a';
+            ctx.fillRect(pipe.x, 0, PIPE_WIDTH, pipe.gapPosition);
+            
+            // Draw pipe cap
+            ctx.fillStyle = '#388e3c';
+            ctx.fillRect(pipe.x - 5, pipe.gapPosition - 20, PIPE_WIDTH + 10, 20);
+            
+            // Draw bottom pipe
+            ctx.fillRect(pipe.x, pipe.gapPosition + PIPE_GAP, PIPE_WIDTH, canvas.height - pipe.gapPosition - PIPE_GAP);
+            
+            // Draw pipe cap
+            ctx.fillRect(pipe.x - 5, pipe.gapPosition + PIPE_GAP, PIPE_WIDTH + 10, 20);
+        }
+        
+        function drawGround() {
+            ctx.fillStyle = '#8d6e63';
+            ctx.fillRect(0, canvas.height - GROUND_HEIGHT, canvas.width, GROUND_HEIGHT);
+            
+            // Draw grass
+            ctx.fillStyle = '#7cb342';
+            ctx.fillRect(0, canvas.height - GROUND_HEIGHT, canvas.width, 20);
+        }
+        
+        function checkCollisions() {
+            // Check ground collision
+            if (gameState.bird.y + BIRD_SIZE/2 > canvas.height - GROUND_HEIGHT) {
+                return true;
+            }
+            
+            // Check ceiling collision
+            if (gameState.bird.y - BIRD_SIZE/2 < 0) {
+                return true;
+            }
+            
+            // Check pipe collisions
+            for (const pipe of gameState.pipes) {
+                // Bird is to the right of the pipe and to the left of the pipe end
+                if (gameState.bird.x + BIRD_SIZE/2 > pipe.x && gameState.bird.x - BIRD_SIZE/2 < pipe.x + PIPE_WIDTH) {
+                    // Bird is above the gap or below the gap
+                    if (gameState.bird.y - BIRD_SIZE/2 < pipe.gapPosition || 
+                        gameState.bird.y + BIRD_SIZE/2 > pipe.gapPosition + PIPE_GAP) {
+                        return true;
+                    }
+                }
+            }
+            
+            return false;
+        }
+        
+        function endGame() {
+            gameState.gameRunning = false;
+            
+            // Play game over sound
+            if (gameState.musicEnabled) {
+                gameOverSound.currentTime = 0;
+                gameOverSound.play().catch(e => console.log("Sound play prevented: ", e));
+            }
+            
+            // Stop background music
+            bgMusic.pause();
+            
+            // Update best score
+            if (gameState.score > gameState.bestScore) {
+                gameState.bestScore = gameState.score;
+                localStorage.setItem('flappyBestScore', gameState.bestScore);
+                bestScoreDisplay.textContent = gameState.bestScore;
+            }
+            
+            // Show game over screen
+            setTimeout(() => showScreen('gameOver'), 500);
+        }
+        
+        // ===== Update Background =====
+        function updateBackground() {
+            if (gameState.background === 'day') {
+                gameBackground.style.background = 'linear-gradient(to bottom, #64b3f4, #c2e59c)';
+            } else {
+                gameBackground.style.background = 'linear-gradient(to bottom, #0a0e21, #1a2a6c)';
+            }
+        }
+        
+        // ===== Event Listeners =====
+        document.getElementById('start-btn').addEventListener('click', () => showScreen('game'));
+        document.getElementById('settings-btn').addEventListener('click', () => showScreen('settings'));
+        document.getElementById('back-btn').addEventListener('click', () => showScreen('home'));
+        document.getElementById('restart-btn').addEventListener('click', () => showScreen('game'));
+        document.getElementById('home-btn').addEventListener('click', () => showScreen('home'));
+        
+        // Music toggle
+        document.getElementById('music-toggle').addEventListener('change', function() {
+            gameState.musicEnabled = this.checked;
+            if (!this.checked) {
+                bgMusic.pause();
+            } else if (gameState.screen === 'game') {
+                bgMusic.play().catch(e => console.log("Autoplay prevented: ", e));
+            }
+        });
+        
+        // Bird selection
+        document.querySelectorAll('.bird-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('.bird-option').forEach(opt => opt.classList.remove('selected'));
+                this.classList.add('selected');
+                gameState.bird.color = this.getAttribute('data-bird');
+            });
+        });
+        
+        // Background selection
+        document.querySelectorAll('.bg-option').forEach(option => {
+            option.addEventListener('click', function() {
+                document.querySelectorAll('.bg-option').forEach(opt => opt.classList.remove('selected'));
+                this.classList.add('selected');
+                gameState.background = this.getAttribute('data-bg');
+                updateBackground();
+            });
+        });
+        
+        // Jump on spacebar or click/tap
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && gameState.screen === 'game') {
+                jump();
+                e.preventDefault(); // Prevent spacebar from scrolling page
+            }
+        });
+        
+        canvas.addEventListener('click', () => {
+            if (gameState.screen === 'game') {
+                jump();
+            }
+        });
+        
+        // Touch support for mobile
+        canvas.addEventListener('touchstart', (e) => {
+            if (gameState.screen === 'game') {
+                jump();
+                e.preventDefault(); // Prevent touch from scrolling page
+            }
+        }, { passive: false });
+        
+        // ===== Initialize Game =====
+        window.onload = preloadAssets;
+    </script>
+</body>
+</html>
